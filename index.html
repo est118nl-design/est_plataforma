@@ -1026,9 +1026,15 @@
     }
 
     function sincronizarLogosInstitucionales() {
-      const fuenteLogos = (typeof logosInstitucionales === 'object' && logosInstitucionales)
+      const logosGlobal = (typeof logosInstitucionales === 'object' && logosInstitucionales)
         ? logosInstitucionales
-        : (typeof logosInstitucionales_v1 === 'object' && logosInstitucionales_v1 ? logosInstitucionales_v1 : {});
+        : ((typeof window !== 'undefined' && typeof window.logosInstitucionales === 'object' && window.logosInstitucionales)
+          ? window.logosInstitucionales
+          : {});
+
+      const logosV1Global = (typeof window !== 'undefined' && typeof window.logosInstitucionales_v1 === 'object' && window.logosInstitucionales_v1)
+        ? window.logosInstitucionales_v1
+        : {};
 
       const normalizarFuenteLogo = (val) => {
         if (!val) return '';
@@ -1055,7 +1061,6 @@
 
         if (!raw) return '';
 
-        // Si ya viene en base64 sin prefijo de imagen, completarlo si parece base64 puro
         if (!raw.startsWith('http://') && !raw.startsWith('https://') && !raw.startsWith('data:') && !raw.startsWith('blob:')) {
           const limpioBase64 = raw.replace(/\s+/g, '');
           if (/^[A-Za-z0-9+/=]{120,}$/.test(limpioBase64)) {
@@ -1063,7 +1068,6 @@
           }
         }
 
-        // Convertir enlaces típicos de Google Drive a enlace de miniatura/vista compatible con <img>
         const matchFileD = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
         if (matchFileD && matchFileD[1]) {
           return `https://drive.google.com/thumbnail?id=${encodeURIComponent(matchFileD[1])}&sz=w1000`;
@@ -1078,18 +1082,18 @@
       };
 
       const srcSE = normalizarFuenteLogo(
-        fuenteLogos?.se ||
-        fuenteLogos?.seUrl ||
-        fuenteLogos?.logoSE ||
-        logosInstitucionales_v1?.se ||
+        logosGlobal?.se ||
+        logosGlobal?.seUrl ||
+        logosGlobal?.logoSE ||
+        logosV1Global?.se ||
         ''
       );
 
       const srcEsc = normalizarFuenteLogo(
-        fuenteLogos?.escuela ||
-        fuenteLogos?.escuelaUrl ||
-        fuenteLogos?.logoEscuela ||
-        logosInstitucionales_v1?.escuela ||
+        logosGlobal?.escuela ||
+        logosGlobal?.escuelaUrl ||
+        logosGlobal?.logoEscuela ||
+        logosV1Global?.escuela ||
         ''
       );
 
