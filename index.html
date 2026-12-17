@@ -1026,8 +1026,72 @@
     }
 
     function sincronizarLogosInstitucionales() {
-      const srcSE = logosInstitucionales?.se || logosInstitucionales?.seUrl || '';
-      const srcEsc = logosInstitucionales?.escuela || logosInstitucionales?.escuelaUrl || '';
+      const fuenteLogos = (typeof logosInstitucionales === 'object' && logosInstitucionales)
+        ? logosInstitucionales
+        : (typeof logosInstitucionales_v1 === 'object' && logosInstitucionales_v1 ? logosInstitucionales_v1 : {});
+
+      const normalizarFuenteLogo = (val) => {
+        if (!val) return '';
+
+        let raw = '';
+        if (typeof val === 'string') {
+          raw = val.trim();
+        } else if (typeof val === 'object') {
+          raw = String(
+            val.dataUrl ||
+            val.base64 ||
+            val.url ||
+            val.src ||
+            val.downloadUrl ||
+            val.viewUrl ||
+            ''
+          ).trim();
+
+          if (!raw && (val.id || val.fileId)) {
+            const driveId = String(val.id || val.fileId).trim();
+            return `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveId)}&sz=w1000`;
+          }
+        }
+
+        if (!raw) return '';
+
+        // Si ya viene en base64 sin prefijo de imagen, completarlo si parece base64 puro
+        if (!raw.startsWith('http://') && !raw.startsWith('https://') && !raw.startsWith('data:') && !raw.startsWith('blob:')) {
+          const limpioBase64 = raw.replace(/\s+/g, '');
+          if (/^[A-Za-z0-9+/=]{120,}$/.test(limpioBase64)) {
+            return `data:image/png;base64,${limpioBase64}`;
+          }
+        }
+
+        // Convertir enlaces típicos de Google Drive a enlace de miniatura/vista compatible con <img>
+        const matchFileD = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+        if (matchFileD && matchFileD[1]) {
+          return `https://drive.google.com/thumbnail?id=${encodeURIComponent(matchFileD[1])}&sz=w1000`;
+        }
+
+        const matchOpenId = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        if (raw.includes('drive.google.com') && matchOpenId && matchOpenId[1]) {
+          return `https://drive.google.com/thumbnail?id=${encodeURIComponent(matchOpenId[1])}&sz=w1000`;
+        }
+
+        return raw;
+      };
+
+      const srcSE = normalizarFuenteLogo(
+        fuenteLogos?.se ||
+        fuenteLogos?.seUrl ||
+        fuenteLogos?.logoSE ||
+        logosInstitucionales_v1?.se ||
+        ''
+      );
+
+      const srcEsc = normalizarFuenteLogo(
+        fuenteLogos?.escuela ||
+        fuenteLogos?.escuelaUrl ||
+        fuenteLogos?.logoEscuela ||
+        logosInstitucionales_v1?.escuela ||
+        ''
+      );
 
       const configMap = [
         { data: srcSE, headerId: 'headerLogoSE', previewId: 'previewLogoSE', placeholderId: 'placeholderLogoSE' },
@@ -1041,9 +1105,14 @@
 
         if (headerImg) {
           if (data) {
+            headerImg.onerror = function () {
+              this.removeAttribute('src');
+              this.classList.add('hidden');
+            };
             headerImg.src = data;
             headerImg.classList.remove('hidden');
           } else {
+            headerImg.onerror = null;
             headerImg.removeAttribute('src');
             headerImg.classList.add('hidden');
           }
@@ -1051,10 +1120,16 @@
 
         if (previewImg && placeholder) {
           if (data) {
+            previewImg.onerror = function () {
+              this.removeAttribute('src');
+              this.classList.add('hidden');
+              placeholder.classList.remove('hidden');
+            };
             previewImg.src = data;
             previewImg.classList.remove('hidden');
             placeholder.classList.add('hidden');
           } else {
+            previewImg.onerror = null;
             previewImg.removeAttribute('src');
             previewImg.classList.add('hidden');
             placeholder.classList.remove('hidden');
