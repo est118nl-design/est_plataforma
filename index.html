@@ -804,7 +804,7 @@
       } catch (e) {}
     }
 
-    const encabezadoConfigDefault = {
+   const encabezadoConfigDefault = {
       textoPlataforma: 'Escuela Secundaria Técnica 118 “Ignacio de la Llave”\nCCT: 19DST0118E | ZONA 11 - REGIÓN 7 | Linares, N. L.',
       textoDocumento: 'ESCUELA SECUNDARIA TÉCNICA 118 “IGNACIO DE LA LLAVE”\nCCT: 19DST0118E | ZONA 11 - REGIÓN 7 | Linares, N. L.',
       fuente: 'Arial, Helvetica, sans-serif',
@@ -812,7 +812,10 @@
       alineacion: 'center',
       negrita: true,
       cursiva: false,
-      mostrarCiclo: true
+      mostrarCiclo: true,
+      altoLogoPantalla: 51,
+      altoLogoDocumento: 76,
+      factorAnchoLogo: 2.98
     };
 
     let dbEncabezadoConfig = Object.assign({}, encabezadoConfigDefault, safeGet('EST118_dbEncabezadoConfig', {}));
@@ -949,19 +952,26 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
 
-      const altoLogo = modo === 'pantalla' ? '51px' : '76px';
-      const maxAnchoLogo = modo === 'pantalla' ? '152px' : '213px';
-      const anchoVacio = modo === 'pantalla' ? '96px' : '134px';
+      const altoNum = modo === 'pantalla'
+        ? Math.min(120, Math.max(28, Number(cfg.altoLogoPantalla) || 51))
+        : Math.min(160, Math.max(36, Number(cfg.altoLogoDocumento) || 76));
 
-      const srcSE = logosInstitucionales?.se || logosInstitucionales?.seUrl || '';
-      const srcEsc = logosInstitucionales?.escuela || logosInstitucionales?.escuelaUrl || '';
+      const factorAncho = Math.min(4.5, Math.max(1.2, Number(cfg.factorAnchoLogo) || (modo === 'pantalla' ? 2.98 : 2.8)));
+      const maxAnchoNum = Math.round(altoNum * factorAncho);
+      const anchoVacioNum = Math.round(altoNum * 1.85);
+
+      const altoLogo = `${altoNum}px`;
+      const maxAnchoLogo = `${maxAnchoNum}px`;
+      const anchoVacio = `${anchoVacioNum}px`;
+
+      const { srcSE, srcEsc } = _obtenerFuentesLogosInstitucionales();
 
       const logoSE = srcSE
-        ? `<img src="${escAttr(srcSE)}" alt="Secretaría de Educación" style="height:${altoLogo};max-width:${maxAnchoLogo};object-fit:contain;flex-shrink:0;">`
+        ? `<img src="${escAttr(srcSE)}" alt="" style="height:${altoLogo};max-width:${maxAnchoLogo};width:auto;object-fit:contain;flex-shrink:0;display:block;">`
         : `<div style="width:${anchoVacio};flex-shrink:0;"></div>`;
 
       const logoEscuela = srcEsc
-        ? `<img src="${escAttr(srcEsc)}" alt="Logo de la Escuela" style="height:${altoLogo};max-width:${maxAnchoLogo};object-fit:contain;flex-shrink:0;">`
+        ? `<img src="${escAttr(srcEsc)}" alt="" style="height:${altoLogo};max-width:${maxAnchoLogo};width:auto;object-fit:contain;flex-shrink:0;display:block;">`
         : `<div style="width:${anchoVacio};flex-shrink:0;"></div>`;
 
       const lineasHTML = String(textoBase || '')
@@ -996,6 +1006,99 @@
         </div>
       `;
     }
+    function cargarControlesMembreteUnificado() {
+      const cfg = Object.assign({}, encabezadoConfigDefault, dbEncabezadoConfig || {});
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+      const setChk = (id, checked) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = Boolean(checked);
+      };
+
+      setVal('cfgEncTextoPlataforma', cfg.textoPlataforma || '');
+      setVal('cfgEncTextoDocumento', cfg.textoDocumento || '');
+      setVal('cfgEncFuente', cfg.fuente || 'Arial, Helvetica, sans-serif');
+      setVal('cfgEncTamano', cfg.tamanoPx || 13);
+      setVal('cfgEncAlineacion', cfg.alineacion || 'center');
+      setChk('cfgEncNegrita', cfg.negrita);
+      setChk('cfgEncCursiva', cfg.cursiva);
+      setChk('cfgEncMostrarCiclo', cfg.mostrarCiclo);
+
+      const altoP = Number(cfg.altoLogoPantalla) || 51;
+      const altoD = Number(cfg.altoLogoDocumento) || 76;
+      const factorW = Number(cfg.factorAnchoLogo) || 2.98;
+
+      setVal('cfgAltoLogoPantalla', altoP);
+      setVal('cfgAltoLogoDocumento', altoD);
+      setVal('cfgFactorAnchoLogo', factorW);
+
+      const lblP = document.getElementById('lblValAltoLogoPantalla');
+      const lblD = document.getElementById('lblValAltoLogoDocumento');
+      const lblF = document.getElementById('lblValFactorAnchoLogo');
+      if (lblP) lblP.textContent = `${altoP}px`;
+      if (lblD) lblD.textContent = `${altoD}px`;
+      if (lblF) lblF.textContent = `${factorW}x`;
+
+      previsualizarMembreteUnificado();
+    }
+
+    function previsualizarMembreteUnificado() {
+      const altoP = Number(document.getElementById('cfgAltoLogoPantalla')?.value) || 51;
+      const altoD = Number(document.getElementById('cfgAltoLogoDocumento')?.value) || 76;
+      const factorW = Number(document.getElementById('cfgFactorAnchoLogo')?.value) || 2.98;
+
+      const lblP = document.getElementById('lblValAltoLogoPantalla');
+      const lblD = document.getElementById('lblValAltoLogoDocumento');
+      const lblF = document.getElementById('lblValFactorAnchoLogo');
+      if (lblP) lblP.textContent = `${altoP}px`;
+      if (lblD) lblD.textContent = `${altoD}px`;
+      if (lblF) lblF.textContent = `${factorW}x`;
+
+      dbEncabezadoConfig = Object.assign({}, encabezadoConfigDefault, dbEncabezadoConfig || {}, {
+        textoPlataforma: document.getElementById('cfgEncTextoPlataforma')?.value ?? (dbEncabezadoConfig?.textoPlataforma || ''),
+        textoDocumento: document.getElementById('cfgEncTextoDocumento')?.value ?? (dbEncabezadoConfig?.textoDocumento || ''),
+        fuente: document.getElementById('cfgEncFuente')?.value || 'Arial, Helvetica, sans-serif',
+        tamanoPx: parseInt(document.getElementById('cfgEncTamano')?.value, 10) || 13,
+        alineacion: document.getElementById('cfgEncAlineacion')?.value || 'center',
+        negrita: Boolean(document.getElementById('cfgEncNegrita')?.checked),
+        cursiva: Boolean(document.getElementById('cfgEncCursiva')?.checked),
+        mostrarCiclo: Boolean(document.getElementById('cfgEncMostrarCiclo')?.checked),
+        altoLogoPantalla: altoP,
+        altoLogoDocumento: altoD,
+        factorAnchoLogo: factorW
+      });
+
+      const previewBox = document.getElementById('previewEncabezadoInstitucional');
+      if (previewBox && typeof construirEncabezadoInstitucionalHTML === 'function') {
+        previewBox.innerHTML = construirEncabezadoInstitucionalHTML('VISTA PREVIA DE DOCUMENTO OFICIAL', {
+          modo: 'pantalla',
+          ciclo: cicloActivo
+        });
+      }
+      if (typeof sincronizarLogosInstitucionales === 'function') sincronizarLogosInstitucionales();
+    }
+
+    function guardarMembreteUnificado() {
+      previsualizarMembreteUnificado();
+      if (typeof safeSet === 'function') {
+        safeSet('EST118_dbEncabezadoConfig', dbEncabezadoConfig);
+      }
+      if (typeof cargarMembreteEnHeader === 'function') cargarMembreteEnHeader();
+      if (typeof guardarTodoEnNube === 'function') guardarTodoEnNube(true);
+      alert('✅ Logotipos y encabezado guardados y sincronizados.');
+    }
+
+    function restaurarMembreteUnificado() {
+      dbEncabezadoConfig = Object.assign({}, encabezadoConfigDefault);
+      if (typeof safeSet === 'function') {
+        safeSet('EST118_dbEncabezadoConfig', dbEncabezadoConfig);
+      }
+      cargarControlesMembreteUnificado();
+      if (typeof cargarMembreteEnHeader === 'function') cargarMembreteEnHeader();
+      if (typeof guardarTodoEnNube === 'function') guardarTodoEnNube(true);
+    }
 
     function cargarMembreteEnHeader() {
       const lblNombre = document.getElementById('lblEscuelaNombre');
@@ -1025,77 +1128,56 @@
       sincronizarLogosInstitucionales();
     }
 
-    function sincronizarLogosInstitucionales() {
-      const logosGlobal = (typeof logosInstitucionales === 'object' && logosInstitucionales)
+    function _normalizarSrcLogoInstitucional(val) {
+      if (!val) return '';
+      let raw = '';
+      if (typeof val === 'string') {
+        raw = val.trim();
+      } else if (typeof val === 'object') {
+        raw = String(
+          val.dataUrl || val.base64 || val.url || val.src || val.downloadUrl || val.viewUrl || ''
+        ).trim();
+        if (!raw && (val.id || val.fileId)) {
+          const idDrive = String(val.id || val.fileId).trim();
+          return `https://drive.google.com/thumbnail?id=${encodeURIComponent(idDrive)}&sz=w1000`;
+        }
+      }
+      if (!raw) return '';
+
+      if (!raw.startsWith('http://') && !raw.startsWith('https://') && !raw.startsWith('data:') && !raw.startsWith('blob:')) {
+        const limpio = raw.replace(/\s+/g, '');
+        if (/^[A-Za-z0-9+/=]{120,}$/.test(limpio)) {
+          return `data:image/png;base64,${limpio}`;
+        }
+      }
+
+      const matchFileD = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (matchFileD && matchFileD[1]) {
+        return `https://drive.google.com/thumbnail?id=${encodeURIComponent(matchFileD[1])}&sz=w1000`;
+      }
+
+      const matchId = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (raw.includes('drive.google.com') && matchId && matchId[1]) {
+        return `https://drive.google.com/thumbnail?id=${encodeURIComponent(matchId[1])}&sz=w1000`;
+      }
+
+      return raw;
+    }
+
+    function _obtenerFuentesLogosInstitucionales() {
+      const obj = (typeof logosInstitucionales === 'object' && logosInstitucionales)
         ? logosInstitucionales
         : ((typeof window !== 'undefined' && typeof window.logosInstitucionales === 'object' && window.logosInstitucionales)
           ? window.logosInstitucionales
           : {});
 
-      const logosV1Global = (typeof window !== 'undefined' && typeof window.logosInstitucionales_v1 === 'object' && window.logosInstitucionales_v1)
-        ? window.logosInstitucionales_v1
-        : {};
+      const srcSE = _normalizarSrcLogoInstitucional(obj?.se || obj?.seUrl || obj?.logoSE || '');
+      const srcEsc = _normalizarSrcLogoInstitucional(obj?.escuela || obj?.escuelaUrl || obj?.logoEscuela || '');
+      return { srcSE, srcEsc };
+    }
 
-      const normalizarFuenteLogo = (val) => {
-        if (!val) return '';
-
-        let raw = '';
-        if (typeof val === 'string') {
-          raw = val.trim();
-        } else if (typeof val === 'object') {
-          raw = String(
-            val.dataUrl ||
-            val.base64 ||
-            val.url ||
-            val.src ||
-            val.downloadUrl ||
-            val.viewUrl ||
-            ''
-          ).trim();
-
-          if (!raw && (val.id || val.fileId)) {
-            const driveId = String(val.id || val.fileId).trim();
-            return `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveId)}&sz=w1000`;
-          }
-        }
-
-        if (!raw) return '';
-
-        if (!raw.startsWith('http://') && !raw.startsWith('https://') && !raw.startsWith('data:') && !raw.startsWith('blob:')) {
-          const limpioBase64 = raw.replace(/\s+/g, '');
-          if (/^[A-Za-z0-9+/=]{120,}$/.test(limpioBase64)) {
-            return `data:image/png;base64,${limpioBase64}`;
-          }
-        }
-
-        const matchFileD = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-        if (matchFileD && matchFileD[1]) {
-          return `https://drive.google.com/thumbnail?id=${encodeURIComponent(matchFileD[1])}&sz=w1000`;
-        }
-
-        const matchOpenId = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-        if (raw.includes('drive.google.com') && matchOpenId && matchOpenId[1]) {
-          return `https://drive.google.com/thumbnail?id=${encodeURIComponent(matchOpenId[1])}&sz=w1000`;
-        }
-
-        return raw;
-      };
-
-      const srcSE = normalizarFuenteLogo(
-        logosGlobal?.se ||
-        logosGlobal?.seUrl ||
-        logosGlobal?.logoSE ||
-        logosV1Global?.se ||
-        ''
-      );
-
-      const srcEsc = normalizarFuenteLogo(
-        logosGlobal?.escuela ||
-        logosGlobal?.escuelaUrl ||
-        logosGlobal?.logoEscuela ||
-        logosV1Global?.escuela ||
-        ''
-      );
+    function sincronizarLogosInstitucionales() {
+      const { srcSE, srcEsc } = _obtenerFuentesLogosInstitucionales();
 
       const configMap = [
         { data: srcSE, headerId: 'headerLogoSE', previewId: 'previewLogoSE', placeholderId: 'placeholderLogoSE' },
@@ -1108,6 +1190,7 @@
         const placeholder = document.getElementById(placeholderId);
 
         if (headerImg) {
+          headerImg.alt = '';
           if (data) {
             headerImg.onerror = function () {
               this.removeAttribute('src');
@@ -1123,6 +1206,7 @@
         }
 
         if (previewImg && placeholder) {
+          previewImg.alt = '';
           if (data) {
             previewImg.onerror = function () {
               this.removeAttribute('src');
@@ -4067,49 +4151,71 @@
               </div>
             </div>
 
-            <div class="bg-gray-50 p-5 rounded-xl border space-y-4 max-w-2xl">
-              <h4 class="font-bold uppercase text-red-800 text-sm">🏛️ Logotipos Institucionales (Se guardan en Google Drive)</h4>
-              <div class="grid md:grid-cols-2 gap-4">
-                <div class="bg-white p-4 rounded-xl border space-y-3">
-                  <label for="inputLogoSE" class="block font-bold text-gray-800">Logo Secretaría de Educación <span class="text-red-800">(Izquierda)</span></label>
-                  <input type="file" id="inputLogoSE" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="manejarCargaLogo(event, 'se')" class="w-full border p-1.5 rounded-lg bg-gray-50 text-[11px]">
-                  <div class="h-24 border border-dashed rounded-lg bg-gray-50 flex items-center justify-center p-2">
-                    <img id="previewLogoSE" alt="Logo SE" class="max-h-full max-w-full object-contain hidden">
-                    <span id="placeholderLogoSE" class="text-gray-400 font-semibold">Sin logo SE</span>
-                  </div>
-                  <button type="button" onclick="quitarLogoInstitucional('se')" class="w-full bg-gray-700 hover:bg-gray-800 text-white font-bold py-1.5 rounded-lg">🗑️ Quitar Logo SE</button>
-                </div>
+            <div class="bg-gray-50 p-5 rounded-xl border space-y-5 max-w-3xl">
+              <h4 class="font-bold uppercase text-red-800 text-sm">🏛️ Logotipos y Encabezado Institucional (Pantalla y Documentos)</h4>
 
-                <div class="bg-white p-4 rounded-xl border space-y-3">
-                  <label for="inputLogoEscuela" class="block font-bold text-gray-800">Logo de la Escuela <span class="text-red-800">(Derecha)</span></label>
-                  <input type="file" id="inputLogoEscuela" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="manejarCargaLogo(event, 'escuela')" class="w-full border p-1.5 rounded-lg bg-gray-50 text-[11px]">
-                  <div class="h-24 border border-dashed rounded-lg bg-gray-50 flex items-center justify-center p-2">
-                    <img id="previewLogoEscuela" alt="Logo Escuela" class="max-h-full max-w-full object-contain hidden">
-                    <span id="placeholderLogoEscuela" class="text-gray-400 font-semibold">Sin logo de escuela</span>
-                  </div>
-                  <button type="button" onclick="quitarLogoInstitucional('escuela')" class="w-full bg-gray-700 hover:bg-gray-800 text-white font-bold py-1.5 rounded-lg">🗑️ Quitar Logo Escuela</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="bg-gray-50 p-5 rounded-xl border space-y-4 max-w-3xl">
-              <h4 class="font-bold uppercase text-red-800 text-sm">📝 Encabezado de Plataforma y Documentos (Formato y Estilo)</h4>
               <div class="bg-white p-4 rounded-xl border space-y-4">
+                <div class="text-xs font-bold uppercase text-gray-700 border-b pb-1">1. Logotipos (Google Drive)</div>
+                <div class="grid md:grid-cols-2 gap-4">
+                  <div class="p-3 bg-gray-50 rounded-xl border space-y-2.5">
+                    <label for="inputLogoSE" class="block font-bold text-gray-800">Logo Secretaría de Educación <span class="text-red-800">(Izquierda)</span></label>
+                    <input type="file" id="inputLogoSE" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="manejarCargaLogo(event, 'se')" class="w-full border p-1.5 rounded-lg bg-white text-[11px]">
+                    <div class="h-24 border border-dashed rounded-lg bg-white flex items-center justify-center p-2">
+                      <img id="previewLogoSE" alt="" class="max-h-full max-w-full object-contain hidden">
+                      <span id="placeholderLogoSE" class="text-gray-400 font-semibold">Sin logo SE</span>
+                    </div>
+                    <button type="button" onclick="quitarLogoInstitucional('se')" class="w-full bg-gray-700 hover:bg-gray-800 text-white font-bold py-1.5 rounded-lg">🗑️ Quitar Logo SE</button>
+                  </div>
+
+                  <div class="p-3 bg-gray-50 rounded-xl border space-y-2.5">
+                    <label for="inputLogoEscuela" class="block font-bold text-gray-800">Logo de la Escuela <span class="text-red-800">(Derecha)</span></label>
+                    <input type="file" id="inputLogoEscuela" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="manejarCargaLogo(event, 'escuela')" class="w-full border p-1.5 rounded-lg bg-white text-[11px]">
+                    <div class="h-24 border border-dashed rounded-lg bg-white flex items-center justify-center p-2">
+                      <img id="previewLogoEscuela" alt="" class="max-h-full max-w-full object-contain hidden">
+                      <span id="placeholderLogoEscuela" class="text-gray-400 font-semibold">Sin logo de escuela</span>
+                    </div>
+                    <button type="button" onclick="quitarLogoInstitucional('escuela')" class="w-full bg-gray-700 hover:bg-gray-800 text-white font-bold py-1.5 rounded-lg">🗑️ Quitar Logo Escuela</button>
+                  </div>
+                </div>
+
+                <div class="text-xs font-bold uppercase text-gray-700 border-b pb-1 pt-2">2. Tamaño de Logotipos</div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label for="cfgAltoLogoPantalla" class="block font-bold text-gray-700 mb-1">
+                      Alto en Pantalla: <span id="lblValAltoLogoPantalla" class="text-red-800">51px</span>
+                    </label>
+                    <input type="range" id="cfgAltoLogoPantalla" min="28" max="120" step="1" oninput="previsualizarMembreteUnificado()" class="w-full accent-red-800">
+                  </div>
+                  <div>
+                    <label for="cfgAltoLogoDocumento" class="block font-bold text-gray-700 mb-1">
+                      Alto en Documento: <span id="lblValAltoLogoDocumento" class="text-red-800">76px</span>
+                    </label>
+                    <input type="range" id="cfgAltoLogoDocumento" min="36" max="160" step="1" oninput="previsualizarMembreteUnificado()" class="w-full accent-red-800">
+                  </div>
+                  <div>
+                    <label for="cfgFactorAnchoLogo" class="block font-bold text-gray-700 mb-1">
+                      Proporción Ancho Máx.: <span id="lblValFactorAnchoLogo" class="text-red-800">2.98x</span>
+                    </label>
+                    <input type="range" id="cfgFactorAnchoLogo" min="1.2" max="4.5" step="0.02" oninput="previsualizarMembreteUnificado()" class="w-full accent-red-800">
+                  </div>
+                </div>
+
+                <div class="text-xs font-bold uppercase text-gray-700 border-b pb-1 pt-2">3. Texto y Estilo del Encabezado</div>
                 <div class="grid md:grid-cols-2 gap-3">
                   <div>
-                    <label for="cfgEncTextoPlataforma" class="block font-bold text-gray-700 mb-1">Texto de Encabezado en la Plataforma:</label>
-                    <textarea id="cfgEncTextoPlataforma" rows="3" oninput="previsualizarEncabezadoConfig()" class="w-full p-2 border rounded-lg bg-gray-50 font-medium"></textarea>
+                    <label for="cfgEncTextoPlataforma" class="block font-bold text-gray-700 mb-1">Texto en la Plataforma:</label>
+                    <textarea id="cfgEncTextoPlataforma" rows="3" oninput="previsualizarMembreteUnificado()" class="w-full p-2 border rounded-lg bg-gray-50 font-medium"></textarea>
                   </div>
                   <div>
-                    <label for="cfgEncTextoDocumento" class="block font-bold text-gray-700 mb-1">Texto de Encabezado en Documentos (Vertical):</label>
-                    <textarea id="cfgEncTextoDocumento" rows="3" oninput="previsualizarEncabezadoConfig()" class="w-full p-2 border rounded-lg bg-gray-50 font-medium"></textarea>
+                    <label for="cfgEncTextoDocumento" class="block font-bold text-gray-700 mb-1">Texto en Documentos (Vertical):</label>
+                    <textarea id="cfgEncTextoDocumento" rows="3" oninput="previsualizarMembreteUnificado()" class="w-full p-2 border rounded-lg bg-gray-50 font-medium"></textarea>
                   </div>
                 </div>
 
                 <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-3 items-end">
                   <div>
                     <label for="cfgEncFuente" class="block font-bold text-gray-700 mb-1">Tipo de letra:</label>
-                    <select id="cfgEncFuente" onchange="previsualizarEncabezadoConfig()" class="w-full p-2 border rounded-lg font-bold bg-white">
+                    <select id="cfgEncFuente" onchange="previsualizarMembreteUnificado()" class="w-full p-2 border rounded-lg font-bold bg-white">
                       <option value="Arial, Helvetica, sans-serif">Arial / Sans</option>
                       <option value="'Times New Roman', Times, serif">Times New Roman</option>
                       <option value="Georgia, serif">Georgia</option>
@@ -4118,12 +4224,12 @@
                     </select>
                   </div>
                   <div>
-                    <label for="cfgEncTamano" class="block font-bold text-gray-700 mb-1">Tamaño (px):</label>
-                    <input type="number" id="cfgEncTamano" min="9" max="28" onchange="previsualizarEncabezadoConfig()" oninput="previsualizarEncabezadoConfig()" class="w-full p-2 border rounded-lg font-bold text-center bg-white">
+                    <label for="cfgEncTamano" class="block font-bold text-gray-700 mb-1">Tamaño texto (px):</label>
+                    <input type="number" id="cfgEncTamano" min="9" max="28" onchange="previsualizarMembreteUnificado()" oninput="previsualizarMembreteUnificado()" class="w-full p-2 border rounded-lg font-bold text-center bg-white">
                   </div>
                   <div>
                     <label for="cfgEncAlineacion" class="block font-bold text-gray-700 mb-1">Alineación:</label>
-                    <select id="cfgEncAlineacion" onchange="previsualizarEncabezadoConfig()" class="w-full p-2 border rounded-lg font-bold bg-white">
+                    <select id="cfgEncAlineacion" onchange="previsualizarMembreteUnificado()" class="w-full p-2 border rounded-lg font-bold bg-white">
                       <option value="left">Izquierda</option>
                       <option value="center">Centrado</option>
                       <option value="right">Derecha</option>
@@ -4131,28 +4237,28 @@
                   </div>
                   <div class="space-y-1.5">
                     <label class="flex items-center gap-2 font-bold text-gray-700 cursor-pointer">
-                      <input type="checkbox" id="cfgEncNegrita" onchange="previsualizarEncabezadoConfig()" class="rounded text-red-800">
+                      <input type="checkbox" id="cfgEncNegrita" onchange="previsualizarMembreteUnificado()" class="rounded text-red-800">
                       <span>Negrita</span>
                     </label>
                     <label class="flex items-center gap-2 font-bold text-gray-700 cursor-pointer">
-                      <input type="checkbox" id="cfgEncCursiva" onchange="previsualizarEncabezadoConfig()" class="rounded text-red-800">
+                      <input type="checkbox" id="cfgEncCursiva" onchange="previsualizarMembreteUnificado()" class="rounded text-red-800">
                       <span>Cursiva</span>
                     </label>
                     <label class="flex items-center gap-2 font-bold text-gray-700 cursor-pointer">
-                      <input type="checkbox" id="cfgEncMostrarCiclo" onchange="previsualizarEncabezadoConfig()" class="rounded text-red-800">
+                      <input type="checkbox" id="cfgEncMostrarCiclo" onchange="previsualizarMembreteUnificado()" class="rounded text-red-800">
                       <span>Mostrar Ciclo Escolar</span>
                     </label>
                   </div>
                 </div>
 
                 <div class="pt-2 border-t space-y-2">
-                  <div class="text-[11px] font-bold uppercase text-gray-500">Vista previa (SEP izquierda · Encabezado · Escuela derecha):</div>
+                  <div class="text-[11px] font-bold uppercase text-gray-500">Vista previa unificada:</div>
                   <div id="previewEncabezadoInstitucional" class="border rounded-xl p-2 bg-gray-50 overflow-x-auto"></div>
                 </div>
 
                 <div class="flex flex-wrap gap-2 pt-1">
-                  <button type="button" onclick="guardarEncabezadoConfig()" class="bg-red-800 hover:bg-red-900 text-white font-bold px-4 py-2.5 rounded-xl shadow flex-1">💾 Guardar Encabezado y Sincronizar</button>
-                  <button type="button" onclick="restaurarEncabezadoConfig()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold px-4 py-2.5 rounded-xl">↺ Restaurar</button>
+                  <button type="button" onclick="guardarMembreteUnificado()" class="bg-red-800 hover:bg-red-900 text-white font-bold px-4 py-2.5 rounded-xl shadow flex-1">💾 Guardar Logos y Encabezado</button>
+                  <button type="button" onclick="restaurarMembreteUnificado()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold px-4 py-2.5 rounded-xl">↺ Restaurar</button>
                 </div>
               </div>
             </div>
@@ -4363,7 +4469,11 @@
           renderizarGruposConfig();
           renderizarAsignaturasConfig();
           sincronizarLogosInstitucionales();
-          cargarFormularioEncabezadoConfig();
+          if (typeof cargarControlesMembreteUnificado === 'function') {
+            cargarControlesMembreteUnificado();
+          } else if (typeof cargarFormularioEncabezadoConfig === 'function') {
+            cargarFormularioEncabezadoConfig();
+          }
           if (typeof cargarFormularioPiePaginaConfig === 'function') cargarFormularioPiePaginaConfig();
         }
         if (subId === 'subConfigGruposPrefectos') renderizarGruposPrefectosConfig();
